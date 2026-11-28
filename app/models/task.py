@@ -16,6 +16,7 @@ class Task(Base):
     __tablename__ = "tasks"
 
     VALID_STATUSES = {"PENDING", "RUNNING", "SUCCESS", "FAILED"}
+    VALID_TASK_TYPES = {"send_email", "generate_report", "process_data"}
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     task_type: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -41,6 +42,9 @@ class Task(Base):
     def validate_task_type(self, key, value):
         if not value:
             raise ValueError("task_type is required")
+
+        if value not in self.VALID_TASK_TYPES:
+            raise ValueError("Invalid task type")
         return value
 
     @validates("payload")

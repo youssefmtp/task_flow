@@ -2,25 +2,34 @@ from uuid import UUID
 
 from app.repositories.task_repository import TaskRepository
 from app.models.task import Task
-from app.core.exceptions import TaskNotFoundError, TaskRetryNotAllowedError, MaxRetriesExceededError, TaskDeletionNotAllowedError, TaskDeletionError, TaskCreationError, TaskRetryError
+from app.core.exceptions import TaskNotFoundError, TaskRetryNotAllowedError, MaxRetriesExceededError, TaskDeletionNotAllowedError, TaskDeletionError, TaskCreationError, TaskRetryError, InvalidTaskTypeError
 from sqlalchemy.exc import SQLAlchemyError
 
 class TaskService:
     def __init__(self, repository: TaskRepository):
         self.repository = repository
 
-    def create_task(self, task_type:str, payload:dict) -> Task:
-            task = Task(task_type = task_type, payload = payload)
+    def create_task(self, task_type: str, payload: dict) -> Task:
 
-            task.status = "PENDING"
-            
-            try:
-                self.repository.add(task)
-                self.repository.commit()
-                return task
-            except SQLAlchemyError as e:
-                self.repository.rollback()
-                raise TaskCreationError("Failed to create task") from e
+        if task_type not in Task.VALID_TASK_TYPES:
+            raise InvalidTaskTypeError(
+                f"Invalid task type: {task_type}"
+            )
+
+        task = Task(
+            task_type=task_type,
+            payload=payload,
+            status="PENDING"
+        )
+
+        try:
+            self.repository.add(task)
+            self.repository.commit()
+            return task
+
+        except SQLAlchemyError as e:
+            self.repository.rollback()
+            raise TaskCreationError("Failed to create task") from e
 
     def get_task(self, task_id: UUID) -> Task | None:
             return self.repository.get_by_id(task_id)

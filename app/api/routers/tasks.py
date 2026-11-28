@@ -5,15 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.api.dependencies import get_task_service
 from app.services.task_services import TaskService
 from app.schemas.task import (TaskCreate, TaskResponse, TaskListResponse)
+from app.models.task import Task
 
 from app.core.exceptions import (
-    TaskNotFoundError,
-    TaskRetryNotAllowedError,
-    MaxRetriesExceededError,
-    TaskDeletionNotAllowedError,
-    TaskDeletionError,
-    TaskCreationError,
-    TaskRetryError,
+    TaskNotFoundError, TaskRetryNotAllowedError,
+    MaxRetriesExceededError, TaskDeletionNotAllowedError,
+    TaskDeletionError, TaskCreationError,
+    TaskRetryError, InvalidTaskTypeError
 )
 
 
@@ -36,7 +34,7 @@ def get_task_by_id(task_id: UUID, service: TaskService = Depends(get_task_servic
     if task is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Task not found.",
+            detail="Task not found",
         )
 
     return task
@@ -53,11 +51,18 @@ def create_task(
             payload=task_data.payload,
         )
 
+    except InvalidTaskTypeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(e),
+        ) from e
+
     except TaskCreationError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e),
         ) from e
+
 
 
 @router.post("/tasks/{task_id}/retry", response_model=TaskResponse)

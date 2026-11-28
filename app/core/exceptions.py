@@ -24,3 +24,6 @@ class MaxRetriesExceededError(Exception):
 
 class TaskDeletionNotAllowedError(Exception):
     pass
+
+class InvalidTaskTypeError(Exception):
+    pass
